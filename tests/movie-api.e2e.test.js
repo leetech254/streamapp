@@ -229,11 +229,15 @@ test('keeps resource cards and Settings summary within mobile, tablet, and deskt
       const boxes = [document.getElementById('search-overlay'), resultCard, document.getElementById('selected-resource-card'), document.getElementById('admin-overlay'), document.getElementById('settings-resource-summary')].map(node => { const rect = node.getBoundingClientRect(); return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height }; });
       const wide = [...document.querySelectorAll('body *')].filter(node => node.scrollWidth > innerWidth + 1 || node.getBoundingClientRect().right > innerWidth + 1).slice(0, 8).map(node => ({ id: node.id, className: node.className, scrollWidth: node.scrollWidth, right: node.getBoundingClientRect().right }));
       const navDisplays = ['.stream-nav', '.mobile-bottom-nav'].map(selector => getComputedStyle(document.querySelector(selector)).display);
-      return { viewport: { width: innerWidth, height: innerHeight }, scrollWidth: document.documentElement.scrollWidth, boxes, wide, navDisplays };
+      const visibleNavButtons = [...document.querySelectorAll('nav [data-nav]')].filter(button => getComputedStyle(button.closest('nav')).display !== 'none');
+      const navBoxes = visibleNavButtons.map(button => { const rect = button.getBoundingClientRect(); return { left: rect.left, right: rect.right, width: rect.width }; });
+      return { viewport: { width: innerWidth, height: innerHeight }, scrollWidth: document.documentElement.scrollWidth, boxes, wide, navDisplays, activeNavCount: visibleNavButtons.filter(button => button.classList.contains('active')).length, navBoxes };
     })()`);
     assert.equal(state.viewport.width, viewport.width, `${viewport.name}: viewport width`);
     assert.ok(state.scrollWidth <= viewport.width + 1, `${viewport.name}: horizontal overflow ${state.scrollWidth}px > ${viewport.width}px; ${JSON.stringify(state.wide)}`);
     assert.equal(state.navDisplays.filter(display => display !== 'none').length, 1, `${viewport.name}: duplicate navigation systems visible`);
+    assert.equal(state.activeNavCount, 1, `${viewport.name}: navigation active state is ambiguous`);
+    for (const navBox of state.navBoxes) assert.ok(navBox.left >= -1 && navBox.right <= viewport.width + 1 && navBox.width >= 40, `${viewport.name}: navigation control is clipped or too small: ${JSON.stringify(state.navBoxes)}`);
     for (const [index, box] of state.boxes.entries()) {
       assert.ok(box.width > 0 && box.height > 0, `${viewport.name}: box ${index} has no size`);
       assert.ok(box.left >= -1 && box.right <= viewport.width + 1, `${viewport.name}: box ${index} is clipped horizontally`);
