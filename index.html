@@ -826,6 +826,13 @@
         .selected-resource-actions button:hover, .selected-resource-actions button:focus-visible { color:#000; background:var(--primary); outline:2px solid #fff; outline-offset:1px; }
         .selected-resource-actions .secondary { border-color:rgba(255,255,255,.28); color:#ddd; }
         @media (max-width:520px) { .selected-resource-card { align-items:flex-start; gap:10px; padding:10px; } .selected-resource-art { width:48px; height:66px; flex-basis:48px; } .selected-resource-title { font-size:.74rem; } .selected-resource-actions { width:100%; flex-basis:100%; justify-content:stretch; } .selected-resource-actions button { flex:1; } }
+        .settings-resource-summary { display:none; align-items:center; gap:10px; margin:0 0 18px; padding:10px; border:1px solid rgba(255,215,0,.35); border-radius:10px; background:rgba(255,215,0,.06); }
+        .settings-resource-summary.active { display:flex; }
+        .settings-resource-summary img { width:44px; height:58px; flex:0 0 44px; object-fit:cover; border-radius:6px; background:#111; }
+        .settings-resource-summary-copy { min-width:0; }
+        .settings-resource-summary-label { display:block; color:var(--primary); font:800 .6rem 'Source Code Pro',monospace; letter-spacing:.7px; }
+        .settings-resource-summary-title { display:block; overflow:hidden; color:#fff; font:800 .75rem/1.25 'Orbitron',sans-serif; text-overflow:ellipsis; white-space:nowrap; }
+        .settings-resource-summary-meta { display:block; overflow:hidden; color:#aaa; font:600 .63rem/1.3 'Source Code Pro',monospace; text-overflow:ellipsis; white-space:nowrap; }
         .next-suggestion-panel { display:none; align-items:center; gap:12px; margin:10px auto 0; width:min(94%,760px); padding:10px 12px; border:1px solid rgba(255,215,0,.3); border-radius:12px; background:linear-gradient(90deg,rgba(255,215,0,.08),rgba(0,0,0,.35)); }
         .next-suggestion-panel.active { display:flex; }
         .next-suggestion-copy { min-width:0; flex:1; text-align:left; }
@@ -1170,6 +1177,10 @@
                 <h1 style="font-family: 'Orbitron'; color: var(--primary); margin:0;">COMMAND CENTER</h1>
                 <button class="btn" style="font-size: 0.6rem; padding: 6px 10px;" onclick="changeAdminPassword()">🔑 PASS</button>
             </div>
+            <section id="settings-resource-summary" class="settings-resource-summary" aria-label="Selected resource in settings" aria-live="polite">
+                <img id="settings-resource-art" alt="Selected resource artwork">
+                <div class="settings-resource-summary-copy"><span class="settings-resource-summary-label">CURRENT RESOURCE</span><strong id="settings-resource-title" class="settings-resource-summary-title"></strong><span id="settings-resource-meta" class="settings-resource-summary-meta"></span></div>
+            </section>
 
             <div class="admin-group">
                 <label>CONTENT TITLE</label>
@@ -3220,11 +3231,20 @@
             const descriptionNode = document.getElementById('selected-resource-description');
             if (!card || !art || !titleNode || !metaNode || !descriptionNode) return;
             const safeTitle = cleanSearchText(title, 'Selected resource');
-            art.src = safeWebUrl(image) || `https://ui-avatars.com/api/?name=${encodeURIComponent(safeTitle)}&background=222&color=ffd700&size=512`;
+            const artwork = safeWebUrl(image) || `https://ui-avatars.com/api/?name=${encodeURIComponent(safeTitle)}&background=222&color=ffd700&size=512`;
+            art.src = artwork;
             art.alt = `${safeTitle} artwork`;
             titleNode.textContent = safeTitle;
             metaNode.textContent = cleanSearchText(meta, 'Ready to watch');
             descriptionNode.textContent = truncateSearchText(description, 220);
+            const settingsSummary = document.getElementById('settings-resource-summary');
+            if (settingsSummary) {
+                settingsSummary.classList.add('active');
+                document.getElementById('settings-resource-art').src = artwork;
+                document.getElementById('settings-resource-art').alt = `${safeTitle} artwork`;
+                document.getElementById('settings-resource-title').textContent = safeTitle;
+                document.getElementById('settings-resource-meta').textContent = cleanSearchText(meta, 'Ready to watch');
+            }
             selectedResourceReplay = typeof replay === 'function' ? replay : null;
             card.classList.add('active');
             document.getElementById('selected-resource-replay').onclick = () => selectedResourceReplay?.();
@@ -3238,6 +3258,7 @@
         }
         function dismissSelectedResourceCard() {
             document.getElementById('selected-resource-card')?.classList.remove('active');
+            document.getElementById('settings-resource-summary')?.classList.remove('active');
             selectedResourceReplay = null;
         }
         function createSearchResultCard({ title, description, meta, image, alt, ariaLabel, onClick }) {

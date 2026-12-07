@@ -101,6 +101,7 @@ async function startBrowser(port, pagePort) {
 test.before(async () => {
   const pagePort = await serveStatic();
   await startBrowser(null, pagePort);
+  await cdp.evaluate('window.__productionPlayMovieApiItem = playMovieApiItem');
 });
 
 test.after(async () => {
@@ -113,17 +114,21 @@ test('keeps the watching card hidden until a resource is selected, then preserve
   const state = await cdp.evaluate(`(() => {
     dismissSelectedResourceCard();
     openSearch('movieapi-movie');
-    window.__realPlayMovieApiItem = playMovieApiItem;
+    window.__realPlayMovieApiItem = window.__productionPlayMovieApiItem;
     window.playMovieApiItem = () => {};
     renderMovieApiResults([{ id: '3737', title: 'Test Movie', description: 'A complete resource description.', year: '2026' }], 'movie');
     const card = document.querySelector('#api-results .api-card');
     const before = document.getElementById('selected-resource-card').classList.contains('active');
+    const settingsBefore = document.getElementById('settings-resource-summary').classList.contains('active');
     card.click();
-    return { before, after: document.getElementById('selected-resource-card').classList.contains('active'), title: document.getElementById('selected-resource-title').textContent, cta: card.querySelector('.api-card-cta')?.textContent, resultCards: document.querySelectorAll('#api-results .api-card').length };
+    return { before, settingsBefore, after: document.getElementById('selected-resource-card').classList.contains('active'), settingsAfter: document.getElementById('settings-resource-summary').classList.contains('active'), title: document.getElementById('selected-resource-title').textContent, settingsTitle: document.getElementById('settings-resource-title').textContent, cta: card.querySelector('.api-card-cta')?.textContent, resultCards: document.querySelectorAll('#api-results .api-card').length };
   })()`);
   assert.equal(state.before, false);
+  assert.equal(state.settingsBefore, false);
   assert.equal(state.after, true);
+  assert.equal(state.settingsAfter, true);
   assert.equal(state.title, 'Test Movie');
+  assert.equal(state.settingsTitle, 'Test Movie');
   assert.equal(state.cta, '▶ WATCH NOW');
   assert.equal(state.resultCards, 1);
 
@@ -133,13 +138,13 @@ test('keeps the watching card hidden until a resource is selected, then preserve
   })()`);
   assert.equal(browse.overlay, 'flex');
   assert.equal(browse.cards, 1);
-  await cdp.evaluate('window.playMovieApiItem = window.__realPlayMovieApiItem; closeSearch(); dismissSelectedResourceCard();');
+  await cdp.evaluate('window.playMovieApiItem = window.__productionPlayMovieApiItem; closeSearch(); dismissSelectedResourceCard();');
 });
 
 test('opens Search Series and confirms season and episode in the in-app picker', { concurrency: false }, async () => {
   const result = await cdp.evaluate(`(() => {
     window.__pickerSelection = null;
-    window.__realPlayMovieApiItem = playMovieApiItem;
+    window.__realPlayMovieApiItem = window.__productionPlayMovieApiItem;
     window.playMovieApiItem = (...args) => { window.__pickerSelection = args; };
     openSearch('movieapi-tv');
     renderMovieApiResults([{ id: '77', title: 'Test Series', description: 'Test description' }], 'tv');
@@ -167,7 +172,7 @@ test('opens Search Series and confirms season and episode in the in-app picker',
   assert.equal(selection.args[2], 'tv');
   assert.equal(selection.args[3], 2);
   assert.equal(selection.args[4], 7);
-  await cdp.evaluate('window.playMovieApiItem = window.__realPlayMovieApiItem');
+  await cdp.evaluate('window.playMovieApiItem = window.__productionPlayMovieApiItem');
 });
 
 test('keeps trailer playback explicit when full Movie API playback is blocked', { concurrency: false }, async () => {
@@ -178,7 +183,7 @@ test('keeps trailer playback explicit when full Movie API playback is blocked', 
     movieApiTrailer = () => 'https://www.youtube.com/watch?v=test-trailer';
     playDirectMedia = (...args) => { window.__trailerPlayed = args; return true; };
     showProviderRestrictionBanner = (...args) => { window.__restrictionBanner = args; };
-    await playMovieApiItem('77', 'Test Series', 'tv', 2, 7, { id: '77', title: 'Test Series' });
+    await window.__productionPlayMovieApiItem('77', 'Test Series', 'tv', 2, 7, { id: '77', title: 'Test Series' });
     return {
       status: document.getElementById('player-status').textContent,
       actions: [...document.querySelectorAll('#player-status .player-action')].map(button => button.textContent),
