@@ -109,6 +109,33 @@ test.after(async () => {
   await new Promise(resolve => server?.close(resolve));
 });
 
+test('keeps the watching card hidden until a resource is selected, then preserves Browse All access', { concurrency: false }, async () => {
+  const state = await cdp.evaluate(`(() => {
+    dismissSelectedResourceCard();
+    openSearch('movieapi-movie');
+    window.__realPlayMovieApiItem = playMovieApiItem;
+    window.playMovieApiItem = () => {};
+    renderMovieApiResults([{ id: '3737', title: 'Test Movie', description: 'A complete resource description.', year: '2026' }], 'movie');
+    const card = document.querySelector('#api-results .api-card');
+    const before = document.getElementById('selected-resource-card').classList.contains('active');
+    card.click();
+    return { before, after: document.getElementById('selected-resource-card').classList.contains('active'), title: document.getElementById('selected-resource-title').textContent, cta: card.querySelector('.api-card-cta')?.textContent, resultCards: document.querySelectorAll('#api-results .api-card').length };
+  })()`);
+  assert.equal(state.before, false);
+  assert.equal(state.after, true);
+  assert.equal(state.title, 'Test Movie');
+  assert.equal(state.cta, '▶ WATCH NOW');
+  assert.equal(state.resultCards, 1);
+
+  const browse = await cdp.evaluate(`(() => {
+    document.getElementById('selected-resource-browse').click();
+    return { overlay: document.getElementById('search-overlay').style.display, query: document.getElementById('search-input').value, cards: document.querySelectorAll('#api-results .api-card').length };
+  })()`);
+  assert.equal(browse.overlay, 'flex');
+  assert.equal(browse.cards, 1);
+  await cdp.evaluate('window.playMovieApiItem = window.__realPlayMovieApiItem; closeSearch(); dismissSelectedResourceCard();');
+});
+
 test('opens Search Series and confirms season and episode in the in-app picker', { concurrency: false }, async () => {
   const result = await cdp.evaluate(`(() => {
     window.__pickerSelection = null;

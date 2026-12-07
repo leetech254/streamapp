@@ -804,13 +804,28 @@
         .api-card-title { color:#fff; font:800 .82rem/1.25 'Orbitron',sans-serif; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
         .api-card-meta { color:var(--primary); font:700 .66rem/1.3 'Source Code Pro',monospace; letter-spacing:.15px; }
         .api-card-description { color:#bdbdbd; font:400 .7rem/1.4 'Source Code Pro',monospace; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
+        .api-card-cta { display:block; margin-top:3px; color:#fff; font:800 .62rem/1.2 'Orbitron',sans-serif; letter-spacing:.5px; }
         .api-card:focus-visible { outline:2px solid var(--primary); outline-offset:3px; }
         @media (max-width: 520px) {
             #api-results { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
             .api-card-info { padding:9px 9px 11px; }
             .api-card-title { font-size:.72rem; }
             .api-card-meta, .api-card-description { font-size:.64rem; }
+            .api-card-cta { font-size:.58rem; }
         }
+        .selected-resource-card { display:none; align-items:center; gap:14px; width:min(94%,760px); box-sizing:border-box; margin:12px auto 0; padding:12px; border:1px solid rgba(255,215,0,.48); border-radius:14px; background:linear-gradient(100deg,rgba(255,215,0,.11),rgba(0,0,0,.62)); box-shadow:0 12px 28px rgba(0,0,0,.45); }
+        .selected-resource-card.active { display:flex; }
+        .selected-resource-art { width:58px; height:78px; flex:0 0 58px; object-fit:cover; border-radius:8px; background:#101010; border:1px solid rgba(255,255,255,.15); }
+        .selected-resource-copy { min-width:0; flex:1; text-align:left; }
+        .selected-resource-label { display:block; color:var(--primary); font:800 .62rem 'Source Code Pro',monospace; letter-spacing:.8px; }
+        .selected-resource-title { display:block; overflow:hidden; margin:3px 0; color:#fff; font:800 .86rem/1.25 'Orbitron',sans-serif; text-overflow:ellipsis; white-space:nowrap; }
+        .selected-resource-meta { display:block; overflow:hidden; color:#aaa; font:600 .68rem/1.3 'Source Code Pro',monospace; text-overflow:ellipsis; white-space:nowrap; }
+        .selected-resource-description { display:-webkit-box; overflow:hidden; margin-top:4px; color:#c7c7c7; font:400 .68rem/1.35 'Source Code Pro',monospace; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+        .selected-resource-actions { display:flex; flex:0 0 auto; flex-wrap:wrap; justify-content:flex-end; gap:7px; }
+        .selected-resource-actions button { min-height:36px; padding:7px 10px; border:1px solid var(--primary); border-radius:8px; color:var(--primary); background:transparent; cursor:pointer; font:800 .62rem 'Source Code Pro',monospace; }
+        .selected-resource-actions button:hover, .selected-resource-actions button:focus-visible { color:#000; background:var(--primary); outline:2px solid #fff; outline-offset:1px; }
+        .selected-resource-actions .secondary { border-color:rgba(255,255,255,.28); color:#ddd; }
+        @media (max-width:520px) { .selected-resource-card { align-items:flex-start; gap:10px; padding:10px; } .selected-resource-art { width:48px; height:66px; flex-basis:48px; } .selected-resource-title { font-size:.74rem; } .selected-resource-actions { width:100%; flex-basis:100%; justify-content:stretch; } .selected-resource-actions button { flex:1; } }
         .next-suggestion-panel { display:none; align-items:center; gap:12px; margin:10px auto 0; width:min(94%,760px); padding:10px 12px; border:1px solid rgba(255,215,0,.3); border-radius:12px; background:linear-gradient(90deg,rgba(255,215,0,.08),rgba(0,0,0,.35)); }
         .next-suggestion-panel.active { display:flex; }
         .next-suggestion-copy { min-width:0; flex:1; text-align:left; }
@@ -1261,6 +1276,11 @@
             </div>
             <div id="player-status" class="player-status" role="status" aria-live="polite">Choose a channel or paste a supported media link.</div>
             <div id="provider-restriction-banner" class="provider-restriction-banner" role="alert" aria-live="assertive"></div>
+            <section id="selected-resource-card" class="selected-resource-card" aria-label="Selected resource" aria-live="polite">
+                <img id="selected-resource-art" class="selected-resource-art" alt="Selected resource artwork">
+                <div class="selected-resource-copy"><span class="selected-resource-label">NOW WATCHING</span><strong id="selected-resource-title" class="selected-resource-title"></strong><span id="selected-resource-meta" class="selected-resource-meta"></span><span id="selected-resource-description" class="selected-resource-description"></span></div>
+                <div class="selected-resource-actions"><button id="selected-resource-replay" type="button">▶ WATCH AGAIN</button><button id="selected-resource-browse" type="button" class="secondary" onclick="browseAllSearchResults()">BROWSE ALL</button><button id="selected-resource-dismiss" type="button" class="secondary" onclick="dismissSelectedResourceCard()" aria-label="Hide selected resource card">×</button></div>
+            </section>
             <section id="next-suggestion-panel" class="next-suggestion-panel" aria-label="Next suggested media" aria-live="polite">
                 <div class="next-suggestion-copy"><span class="next-suggestion-label">NEXT UP</span><strong id="next-suggestion-title" class="next-suggestion-title">No suggestion queued</strong><span id="next-suggestion-meta" class="next-suggestion-meta"></span></div>
                 <label class="next-suggestion-toggle"><input id="autoplay-suggestions" type="checkbox" checked onchange="setAutoplaySuggestions(this.checked)"> AUTOPLAY</label>
@@ -1458,6 +1478,8 @@
         let activeIdx = 0;
         let currentFilter = 'all';
         let searchMode = 'movie';
+        let lastSearchQuery = '';
+        let selectedResourceReplay = null;
         const DEFAULT_PLAYER_SOURCES = [
             { id: 'youtube', label: 'Official YouTube', template: 'https://www.youtube-nocookie.com/embed/{youtube_key}?autoplay=1&rel=0&playsinline=1&enablejsapi=1', variable: 'youtube_key' },
             { id: 'youtube-standard', label: 'YouTube standard fallback', template: 'https://www.youtube.com/embed/{youtube_key}?autoplay=1&rel=0&playsinline=1', variable: 'youtube_key' },
@@ -3102,6 +3124,7 @@
 
         function openSearch(type) {
             searchMode = type;
+            lastSearchQuery = '';
             document.getElementById('search-input').value = '';
             document.getElementById('search-head-title').innerText = type === 'movie' ? ' 🎬 SEARCH MOVIES' : type === 'tv' ? '📺 SEARCH SERIES' : type === 'movieapi-movie' ? '🎬 SEARCH MOVIES' : type === 'movieapi-tv' ? '📺 SEARCH SERIES' : type === 'yocinema' ? '🎞️ SEARCH YOCINEMA' : type === 'youtube-audio' ? '🎧 SEARCH YOUTUBE AUDIO' : type === 'youtube-video' ? '▶️ SEARCH YOUTUBE VIDEOS' : type === 'kenya' ? '🇰🇪 SEARCH KENYA TV' : type === 'archive' ? '🎞️ FREE ARCHIVE FILMS' : '🎵 SEARCH MUSIC';
             document.getElementById('api-results').innerHTML = '';
@@ -3189,6 +3212,34 @@
             const text = cleanSearchText(value, 'Description unavailable.');
             return text.length > limit ? `${text.slice(0, limit - 1).trimEnd()}…` : text;
         }
+        function showSelectedResourceCard({ title, description, meta, image, replay }) {
+            const card = document.getElementById('selected-resource-card');
+            const art = document.getElementById('selected-resource-art');
+            const titleNode = document.getElementById('selected-resource-title');
+            const metaNode = document.getElementById('selected-resource-meta');
+            const descriptionNode = document.getElementById('selected-resource-description');
+            if (!card || !art || !titleNode || !metaNode || !descriptionNode) return;
+            const safeTitle = cleanSearchText(title, 'Selected resource');
+            art.src = safeWebUrl(image) || `https://ui-avatars.com/api/?name=${encodeURIComponent(safeTitle)}&background=222&color=ffd700&size=512`;
+            art.alt = `${safeTitle} artwork`;
+            titleNode.textContent = safeTitle;
+            metaNode.textContent = cleanSearchText(meta, 'Ready to watch');
+            descriptionNode.textContent = truncateSearchText(description, 220);
+            selectedResourceReplay = typeof replay === 'function' ? replay : null;
+            card.classList.add('active');
+            document.getElementById('selected-resource-replay').onclick = () => selectedResourceReplay?.();
+        }
+        function browseAllSearchResults() {
+            const overlay = document.getElementById('search-overlay');
+            if (!overlay) return;
+            overlay.style.display = 'flex';
+            const input = document.getElementById('search-input');
+            if (input) { input.value = lastSearchQuery; input.focus(); }
+        }
+        function dismissSelectedResourceCard() {
+            document.getElementById('selected-resource-card')?.classList.remove('active');
+            selectedResourceReplay = null;
+        }
         function createSearchResultCard({ title, description, meta, image, alt, ariaLabel, onClick }) {
             const safeTitle = cleanSearchText(title, 'Untitled');
             const card = document.createElement('button'); card.type = 'button'; card.className = 'api-card'; card.setAttribute('aria-label', ariaLabel || `Open ${safeTitle}`);
@@ -3198,7 +3249,11 @@
             const heading = document.createElement('strong'); heading.className = 'api-card-title'; heading.textContent = safeTitle;
             const metadata = document.createElement('span'); metadata.className = 'api-card-meta'; metadata.textContent = cleanSearchText(meta, 'STREAM HD RESULT');
             const summary = document.createElement('span'); summary.className = 'api-card-description'; summary.textContent = truncateSearchText(description);
-            media.appendChild(poster); info.append(heading, metadata, summary); card.append(media, info); card.addEventListener('click', onClick); return card;
+            const cta = document.createElement('span'); cta.className = 'api-card-cta'; cta.textContent = '▶ WATCH NOW';
+            media.appendChild(poster); info.append(heading, metadata, summary, cta); card.append(media, info);
+            card.addEventListener('click', () => showSelectedResourceCard({ title: safeTitle, description, meta, image, replay: onClick }));
+            card.addEventListener('click', onClick);
+            return card;
         }
 
         function renderKenyaSearchResults(query, statusMessage = '') {
@@ -3682,6 +3737,7 @@
             const resBox = document.getElementById('api-results');
             const statusBox = document.getElementById('search-status');
             if(!query) return;
+            lastSearchQuery = query;
 
             resBox.innerHTML = '';
             statusBox.innerText = "CONNECTING TO GLOBAL DATABASE...";
@@ -3829,6 +3885,7 @@
             if (!ch) return showToast('CHANNEL NOT FOUND');
             if (ch.reqVip && !isVIP) return showToast('VIP ACCESS REQUIRED');
             activeIdx = idx;
+            showSelectedResourceCard({ title: ch.name, description: ch.overview || ch.description || 'Selected from your Stream HD library.', meta: `${String(ch.category || ch.type || 'MEDIA').toUpperCase()} · READY TO WATCH`, image: ch.img, replay: () => switchSource(idx) });
             if (safeWebUrl(ch.img)) document.getElementById('dynamic-bg').style.backgroundImage = `url("${safeWebUrl(ch.img)}")`;
             const playedKey = `${String(ch.name || '').trim().toLowerCase()}|${String(ch.type || '').trim().toLowerCase()}`;
             RECENT_WATCHED = RECENT_WATCHED.filter(item => `${String(item?.name || '').trim().toLowerCase()}|${String(item?.type || '').trim().toLowerCase()}` !== playedKey);
@@ -4006,6 +4063,7 @@
             event.preventDefault(); cards[next].focus();
         });
         window.onload = async () => {
+            dismissSelectedResourceCard();
             const hideSplash = () => {
                 const splash = document.getElementById('splash-screen');
                 if (!splash) return;
