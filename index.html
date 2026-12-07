@@ -237,8 +237,8 @@
         .volume-control input[type="range"] { width:82px; accent-color:var(--primary); }
         .volume-control select { min-height:28px; padding:4px 6px; font-size:.62rem; }
         .equalizer-control { color:#ffd700; }
-        @media (max-width:700px) { .volume-control { flex:1 1 100%; justify-content:center; } .volume-control input[type="range"] { width:min(46vw,150px); } }
-        @media (max-width:700px) { .playback-dock { gap:5px; padding:7px 4px; } .playback-dock button,.playback-dock select { padding:6px 7px; font-size:.61rem; } .playback-dock .playback-time { min-width:78px; } }
+        @media (max-width:700px) { .volume-control { flex:1 1 calc(50% - 5px); min-width:0; justify-content:center; gap:4px; padding:0 5px; } .volume-control input[type="range"] { width:min(28vw,100px); } }
+        @media (max-width:700px) { .playback-dock { gap:5px; padding:6px 4px; } .playback-dock button,.playback-dock select { min-height:32px; padding:5px 6px; font-size:.59rem; } .playback-dock .playback-time { min-width:70px; } }
         .media-tools { display:flex; gap:7px; flex-wrap:wrap; align-items:center; width:100%; margin-top:8px; }
         .media-tools input, .media-tools select { flex:1 1 180px; min-width:0; min-height:34px; box-sizing:border-box; border:1px solid rgba(255,215,0,.28); border-radius:8px; background:#050505; color:#eee; padding:7px 10px; font:600 .68rem 'Source Code Pro',monospace; }
         .media-tools button { min-height:34px; border:1px solid rgba(0,243,255,.38); border-radius:8px; background:#080808; color:#8fefff; padding:7px 10px; font:700 .66rem 'Source Code Pro',monospace; cursor:pointer; }
@@ -306,9 +306,9 @@
             .movie-box-searchbar input { min-width:0; width:100%; }
             .movie-box-searchbar .btn { width:100%; }
             .whatsapp-badge { font-size: .65rem; padding: 8px 10px; }
-            .control-dock, .card { padding: 16px; }
+            .control-dock, .card { padding: 12px; }
             .btn-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-            .btn { min-height: 44px; padding: 11px 8px; font-size: .68rem; }
+            .btn { min-height: 42px; padding: 9px 6px; font-size: .64rem; line-height: 1.15; }
             .player-zone, .sidebar, .card, .control-dock { min-width:0; max-width:100%; }
             .btn-grid { min-width:0; }
             .filter-tabs { grid-template-columns: none !important; }
@@ -323,6 +323,8 @@
             .mobile-bottom-nav button strong { color:var(--primary); font-size:1.05rem; line-height:1; }
             .mobile-bottom-nav button.active, .mobile-bottom-nav button:active, .mobile-bottom-nav button:focus-visible { color:#050505; background:var(--primary); box-shadow:0 0 16px rgba(255,215,0,.24); outline:none; }
             .mobile-bottom-nav button.active strong { color:#050505; }
+            .media-tools { gap:5px; margin-top:6px; }
+            .media-tools input, .media-tools select, .media-tools button { min-height:32px; padding:6px 7px; font-size:.6rem; }
         }
         @media (max-width: 380px) {
             .header { padding-inline:8px; }
@@ -352,10 +354,10 @@
 
         .control-dock { 
             background: var(--glass); 
-            padding: 25px; 
+            padding: 18px;
             border-radius: 16px; 
             border: var(--border); 
-            margin-top: 20px; 
+            margin-top: 14px;
             backdrop-filter: blur(25px); 
             -webkit-backdrop-filter: blur(25px);
             box-shadow: var(--shadow); 
@@ -364,15 +366,15 @@
         .btn-grid { 
             display: grid; 
             grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); 
-            gap: 15px; 
+            gap: 10px;
         }
         .btn { 
-            padding: 15px; 
+            padding: 11px 10px;
             border-radius: 10px; 
             cursor: pointer; 
             font-family: 'Orbitron', sans-serif; 
             font-weight: 700; 
-            font-size: 0.78rem; 
+            font-size: 0.72rem;
             border: 1px solid rgba(255, 255, 255, 0.15); 
             transition: var(--transition); 
             text-transform: uppercase; 
