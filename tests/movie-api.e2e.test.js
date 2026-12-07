@@ -204,3 +204,40 @@ test('keeps trailer playback explicit when full Movie API playback is blocked', 
   assert.match(afterClick.status, /Playing the official trailer/);
   assert.match(afterClick.status, /Full episode playback is still unavailable/);
 });
+
+test('keeps resource cards and Settings summary within mobile, tablet, and desktop viewports', { concurrency: false }, async () => {
+  const viewports = [
+    { name: 'small phone', width: 360, height: 800, mobile: true },
+    { name: 'large phone', width: 390, height: 844, mobile: true },
+    { name: 'tablet', width: 768, height: 1024, mobile: true },
+    { name: 'desktop', width: 1366, height: 768, mobile: false }
+  ];
+  for (const viewport of viewports) {
+    await cdp.command('Emulation.setDeviceMetricsOverride', { width: viewport.width, height: viewport.height, deviceScaleFactor: 1, mobile: viewport.mobile });
+    const state = await cdp.evaluate(`(() => {
+      dismissSelectedResourceCard();
+      openSearch('movieapi-movie');
+      window.playMovieApiItem = () => new Promise(() => {});
+      renderMovieApiResults([
+        { id: '1', title: 'A Long Resource Title That Must Stay Contained', description: 'A resource description that should remain readable without breaking the page layout.', year: '2026' },
+        { id: '2', title: 'Second Resource', description: 'Another resource card.' }
+      ], 'movie');
+      const resultCard = document.querySelector('#api-results .api-card');
+      resultCard.click();
+      document.getElementById('search-overlay').style.display = 'flex';
+      document.getElementById('admin-overlay').style.display = 'flex';
+      const boxes = [document.getElementById('search-overlay'), resultCard, document.getElementById('selected-resource-card'), document.getElementById('admin-overlay'), document.getElementById('settings-resource-summary')].map(node => { const rect = node.getBoundingClientRect(); return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height }; });
+      const wide = [...document.querySelectorAll('body *')].filter(node => node.scrollWidth > innerWidth + 1 || node.getBoundingClientRect().right > innerWidth + 1).slice(0, 8).map(node => ({ id: node.id, className: node.className, scrollWidth: node.scrollWidth, right: node.getBoundingClientRect().right }));
+      return { viewport: { width: innerWidth, height: innerHeight }, scrollWidth: document.documentElement.scrollWidth, boxes, wide };
+    })()`);
+    assert.equal(state.viewport.width, viewport.width, `${viewport.name}: viewport width`);
+    assert.ok(state.scrollWidth <= viewport.width + 1, `${viewport.name}: horizontal overflow ${state.scrollWidth}px > ${viewport.width}px; ${JSON.stringify(state.wide)}`);
+    for (const [index, box] of state.boxes.entries()) {
+      assert.ok(box.width > 0 && box.height > 0, `${viewport.name}: box ${index} has no size`);
+      assert.ok(box.left >= -1 && box.right <= viewport.width + 1, `${viewport.name}: box ${index} is clipped horizontally`);
+    }
+    await cdp.evaluate('document.getElementById("admin-overlay").style.display = "none"; closeSearch(); dismissSelectedResourceCard();');
+  }
+  await cdp.command('Emulation.clearDeviceMetricsOverride');
+  await cdp.evaluate('window.playMovieApiItem = window.__productionPlayMovieApiItem');
+});

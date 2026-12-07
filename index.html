@@ -128,7 +128,7 @@
             margin: 0 auto; 
             padding: 20px; 
             display: grid; 
-            grid-template-columns: 1fr; 
+            grid-template-columns: minmax(0, 1fr);
             gap: 25px; 
             flex: 1;
         }
@@ -137,6 +137,15 @@
                 grid-template-columns: 1.3fr 450px; 
                 padding-top: 30px; 
             } 
+        }
+
+        @media (max-width: 900px) and (min-width: 701px) {
+            .app-container { min-width: 0; }
+            .app-container > * { min-width: 0; max-width: 100%; }
+            .header { width: 100%; min-width: 0; flex-wrap: wrap; gap: 10px; padding: 16px 18px; }
+            .header > div { min-width: 0; }
+            .header > div:last-child { width: 100%; justify-content: space-between; gap: 10px !important; flex-wrap: wrap; }
+            .whatsapp-badge { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         }
 
         .header { 
